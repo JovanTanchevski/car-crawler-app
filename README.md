@@ -128,7 +128,7 @@ If mobile.de or autoscout24.ch shows a human check ("Press & hold", "Nur einen M
 
    The score is clamped to 0–100. Both penalties ignore negated mentions, so "kein Unfall", "Unfall: nein", "unfallfrei" and "Unbeschädigtes Fahrzeug" don’t count. A minor accident disclosure only costs 15 points, so well-specced cars can still alert, with the warning shown in Telegram and email.
 5. A listing alerts when its score is at least `min_score` (default **55**) and it meets every `required` rule. The Passat profile requires AWD/Alltrack (checked on the full detail text). A digital cluster adds +30 but is not required.
-6. Score, reasons and tags are stored in SQLite. A previously alerted listing alerts again only when its price drops.
+6. Score, reasons and tags are stored in SQLite. A previously alerted listing alerts again only when its price drops by at least `price_drop_min_eur` (€500).
 
 To tune results, edit the keywords, points, `max_points`, `min_score` or `rules[].required` in `config.json`.
 
@@ -136,7 +136,7 @@ To tune results, edit the keywords, points, `max_points`, `min_score` or `rules[
 
 ### Recommended: daemon mode (Chrome asks only once)
 
-Chrome asks **"Allow remote debugging?"** every time a program connects. Daemon mode connects **once** at startup, keeps that connection open, and crawls every `interval_minutes` (default `60` in `config.json`):
+Chrome asks **"Allow remote debugging?"** every time a program connects. Daemon mode connects **once** at startup, keeps that connection open, and crawls every `interval_minutes` (`120` in `config.json`). It pauses during `quiet_hours` (23:00–07:00 by default):
 
 ```bash
 .venv/bin/python main.py --daemon
@@ -152,7 +152,17 @@ Chrome asks **"Allow remote debugging?"** every time a program connects. Daemon 
 - If Chrome is closed or remote debugging is turned off, the daemon retries every 60 s and reconnects. That reconnect counts as a new connection, so Chrome asks again.
 - `--daemon --dry-run` prints matches each interval without saving or alerting.
 
-To keep the daemon running in a terminal you can close: `nohup .venv/bin/python main.py --daemon >> watcher.log 2>&1 &` (macOS), or `Start-Process -WindowStyle Hidden` (Windows). To start it at login, use the launchd or Task Scheduler setup below with the `--daemon` argument and no repeat interval.
+To keep the daemon running in a terminal you can close: `nohup .venv/bin/python main.py --daemon >> watcher.log 2>&1 &` (macOS), or `Start-Process -WindowStyle Hidden` (Windows). ### Start automatically at login (macOS)
+
+```bash
+./scripts/install_launch_agent.sh
+./scripts/install_launch_agent.sh --now
+./scripts/uninstall_launch_agent.sh
+```
+
+The first command installs the agent so it starts at your next login. `--now` also starts it immediately. The agent restarts the daemon if it crashes. Logs go to `~/Library/Logs/car-deal-watcher.log`. Stop any daemon running in a terminal before using `--now`, so you don't run two at once. If the log shows "Operation not permitted", either move the project out of `~/Desktop` or give `.venv/bin/python` Full Disk Access.
+
+On Windows, register `main.py --daemon` with Task Scheduler (see below) using `New-ScheduledTaskTrigger -AtLogOn`.
 
 ### One-shot runs
 
@@ -220,7 +230,10 @@ A task registered this way runs only while you are logged in, so it can reach yo
 |---|---|
 | `chf_to_eur` | Conversion rate for CHF listings |
 | `min_score` | Global alert threshold. Can be overridden per profile |
-| `interval_minutes` | Minutes between crawls in `--daemon` mode (default 60) |
+| `interval_minutes` | Minutes between crawls in `--daemon` mode (currently 120) |
+| `quiet_hours` | `{"start": "23:00", "end": "07:00"}`: no crawling in this window. Remove the key to crawl around the clock |
+| `price_drop_min_eur` | A matched listing re-alerts only after it drops at least this much (EUR, 500). Smaller drops add up |
+| `notifications.telegram.enabled` / `notifications.email.enabled` | Telegram is off, email digest is on |
 | `browser.minimize_worker_window` | Minimize the watcher's background window (default `true`) |
 | `browser.cdp_url` | DevTools endpoint to try (default `http://127.0.0.1:9222`) |
 | `browser.use_devtools_active_port` | Read Chrome's `DevToolsActivePort` file first (default `true`) |

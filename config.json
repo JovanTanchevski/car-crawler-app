@@ -1,7 +1,12 @@
 {
   "chf_to_eur": 1.07,
   "min_score": 55,
-  "interval_minutes": 60,
+  "interval_minutes": 120,
+  "quiet_hours": {
+    "start": "23:00",
+    "end": "07:00"
+  },
+  "price_drop_min_eur": 500,
   "database_path": "seen_listings.db",
   "browser": {
     "cdp_url": "http://127.0.0.1:9222",
@@ -16,7 +21,7 @@
   },
   "notifications": {
     "telegram": {
-      "enabled": true
+      "enabled": false
     },
     "email": {
       "enabled": true
@@ -30,8 +35,35 @@
         "EUR": 12500
       },
       "max_mileage_km": 250000,
-      "min_year": null,
-      "rules": [],
+      "min_year": 2016,
+      "rules": [
+        {
+          "name": "diesel",
+          "keywords": [
+            "diesel",
+            "tdi"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        },
+        {
+          "name": "estate",
+          "keywords": [
+            "avant",
+            "allroad",
+            "kombi",
+            "estate"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        }
+      ],
       "scoring": [
         {
           "name": "digital_cluster",
@@ -145,11 +177,11 @@
         },
         {
           "source": "mobile_de",
-          "url": "https://suchen.mobile.de/fahrzeuge/search.html?c=EstateCar&dam=false&fr=2016%3A&isSearchRequest=true&ml=%3A250000&ms=1900%3B9%3B%3B&p=%3A12500&s=Car&sb=doc&sd=down&vc=Car"
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?c=EstateCar&dam=false&fr=2016%3A&ft=DIESEL&isSearchRequest=true&ml=%3A250000&ms=1900%3B9%3B%3B&ms=1900%3B33%3B%3B&p=%3A12500&s=Car&sb=doc&sd=down&vc=Car"
         },
         {
           "source": "autoscout24_ch",
-          "url": "https://www.autoscout24.ch/de/s/mo-a4/mk-audi?firstRegistrationYearFrom=2016&priceTo=11000&sort%5B0%5D%5Btype%5D=PRICE&sort%5B0%5D%5Border%5D=ASC"
+          "url": "https://www.autoscout24.ch/de/s/mo-a4/mk-audi?firstRegistrationYearFrom=2016&priceTo=11700&mileageTo=250000"
         }
       ]
     },
@@ -157,7 +189,7 @@
       "id": "vw_passat_b8",
       "name": "VW Passat B8 Alltrack/4Motion",
       "max_price": {
-        "CHF": 10500,
+        "CHF": 11200,
         "EUR": 12000
       },
       "max_mileage_km": 240000,
@@ -288,15 +320,15 @@
       "searches": [
         {
           "source": "autoscout24_ch",
-          "url": "https://www.autoscout24.ch/de/s/mo-passat/mk-vw?firstRegistrationYearFrom=2015&priceTo=10500&mileageTo=230000"
+          "url": "https://www.autoscout24.ch/de/s/mo-passat/mk-vw?firstRegistrationYearFrom=2015&priceTo=11200&mileageTo=240000"
         },
         {
           "source": "mobile_de",
-          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015%3A&ft=FOUR_WHEEL_DRIVE&isSearchRequest=true&ml=%3A240000&ms=25200%3B25%3B%3B&ms=25200%3B40%3B%3B&p=%3A12000&s=Car&sb=doc&sd=down&vc=Car&ms=25200%3B62%3B%3B&ms=25200%3B63%3B%3B"
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015%3A&fe=FOUR_WHEEL_DRIVE&isSearchRequest=true&ml=%3A240000&ms=25200%3B25%3B%3B&ms=25200%3B40%3B%3B&p=%3A12000&s=Car&sb=doc&sd=down&vc=Car&ms=25200%3B62%3B%3B&ms=25200%3B63%3B%3B"
         },
         {
           "source": "kleinanzeigen",
-          "url": "https://www.kleinanzeigen.de/s-autos/volkswagen/preis::11500/c216+autos.ez_i:2015%2C+autos.km_i:%2C230000+autos.marke_s:volkswagen+autos.model_s:passat"
+          "url": "https://www.kleinanzeigen.de/s-autos/volkswagen/preis::12000/c216+autos.ez_i:2015%2C+autos.km_i:%2C240000+autos.marke_s:volkswagen+autos.model_s:passat"
         }
       ]
     }

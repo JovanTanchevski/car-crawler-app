@@ -91,6 +91,8 @@ class AppConfig:
     email: EmailSettings
     profiles: List[Profile]
     interval_minutes: float = 60.0
+    quiet_hours: Optional[Dict[str, str]] = None
+    price_drop_min_eur: float = 0.0
 
 
 def _build_profile(raw: Dict[str, Any], default_min_score: int) -> Profile:
@@ -130,4 +132,6 @@ def load_config(config_path: Path, env_path: Optional[Path] = None) -> AppConfig
         ),
         profiles=[_build_profile(p, default_min_score) for p in raw["profiles"]],
         interval_minutes=float(raw.get("interval_minutes", 60)),
+        quiet_hours=raw.get("quiet_hours"),
+        price_drop_min_eur=float(raw.get("price_drop_min_eur", 0)),
     )

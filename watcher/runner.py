@@ -124,12 +124,19 @@ class Watcher:
     def _check_price_drop(self, profile: Profile, listing: Listing, record: SeenRecord) -> Optional[Alert]:
         if listing.price is None:
             return None
+        previous_eur = to_eur(record.price, listing.currency, self.config.chf_to_eur)
+        current_eur = to_eur(listing.price, listing.currency, self.config.chf_to_eur)
+        if previous_eur is None or current_eur >= previous_eur:
+            self.store.upsert(profile.id, listing, STATUS_MATCHED)
+            return None
+        if previous_eur - current_eur < self.config.price_drop_min_eur:
+            log.info("[%s] Small price drop ignored (%s -> %s): %s", profile.id, record.price, listing.price, listing.title)
+            return None
         self.store.upsert(profile.id, listing, STATUS_MATCHED)
-        dropped = record.price is not None and listing.price < record.price
-        if dropped and price_within_limit(listing, profile, self.config.chf_to_eur):
-            log.info("[%s] Price drop %s -> %s: %s", profile.id, record.price, listing.price, listing.title)
-            return self._alert("price_drop", profile, listing, record.score, record.tags, record.reasons, record.price)
-        return None
+        if not price_within_limit(listing, profile, self.config.chf_to_eur):
+            return None
+        log.info("[%s] Price drop %s -> %s: %s", profile.id, record.price, listing.price, listing.title)
+        return self._alert("price_drop", profile, listing, record.score, record.tags, record.reasons, record.price)
 
     def _load_detail(self, fetcher: PageFetcher, source: Source, listing: Listing) -> bool:
         if self.detail_fetches >= self.config.browser.max_detail_fetches_per_run:

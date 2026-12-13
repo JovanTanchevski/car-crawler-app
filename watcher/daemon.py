@@ -3,8 +3,8 @@ from __future__ import annotations
 import logging
 import signal
 import time
-from datetime import datetime, timedelta
-from typing import List, Optional
+from datetime import datetime, time as clock, timedelta
+from typing import List, Optional, Tuple
 
 from .browser import ChromeNotAvailable, PageFetcher
 from .config import AppConfig
@@ -27,6 +27,25 @@ class Daemon:
         self.source_names = source_names
         self.interval = timedelta(minutes=max(1.0, float(config.interval_minutes)))
         self._stopping = False
+
+    def _quiet_window(self) -> Optional[Tuple[clock, clock]]:
+        quiet = self.config.quiet_hours or {}
+        if not quiet.get("start") or not quiet.get("end"):
+            return None
+        return (datetime.strptime(quiet["start"], "%H:%M").time(),
+                datetime.strptime(quiet["end"], "%H:%M").time())
+
+    def _quiet_until(self, moment: datetime) -> Optional[datetime]:
+        window = self._quiet_window()
+        if not window:
+            return None
+        start, end = window
+        now = moment.time()
+        inside = start <= now < end if start < end else now >= start or now < end
+        if not inside:
+            return None
+        resume = datetime.combine(moment.date(), end)
+        return resume if resume > moment else resume + timedelta(days=1)
 
     def _request_stop(self, *_) -> None:
         log.info("Stop requested, finishing after the current step")
@@ -63,6 +82,12 @@ class Daemon:
 
     def _loop(self, fetcher: PageFetcher) -> None:
         while not self._stopping:
+            resume = self._quiet_until(datetime.now())
+            if resume:
+                log.info("Quiet hours, next crawl at %s", resume.strftime("%a %H:%M"))
+                self._sleep_until(resume)
+                if self._stopping or not fetcher.is_connected():
+                    return
             started = datetime.now()
             try:
                 self._cycle(fetcher)
