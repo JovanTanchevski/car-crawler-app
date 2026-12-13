@@ -145,7 +145,7 @@
         },
         {
           "source": "mobile_de",
-          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2016&isSearchRequest=true&ml=%3A250000&ms=1900%3B9&od=down&p=%3A12000&s=Car&sb=p&vc=Car"
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?c=EstateCar&dam=false&fr=2016%3A&isSearchRequest=true&ml=%3A250000&ms=1900%3B9%3B%3B&p=%3A13000&s=Car&sb=doc&sd=down&vc=Car"
         },
         {
           "source": "autoscout24_ch",
@@ -292,7 +292,7 @@
         },
         {
           "source": "mobile_de",
-          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015&isSearchRequest=true&ml=%3A230000&ms=25200%3B25&ms=25200%3B62&ms=25200%3B63&od=up&p=%3A11500&s=Car&sb=p&vc=Car"
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015%3A&ft=FOUR_WHEEL_DRIVE&isSearchRequest=true&ml=%3A250000&ms=25200%3B25%3B%3B&ms=25200%3B40%3B%3B&p=%3A13000&s=Car&sb=doc&sd=down&vc=Car"
         },
         {
           "source": "kleinanzeigen",

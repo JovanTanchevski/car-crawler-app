@@ -34,6 +34,10 @@ _BLOCK_MARKERS = re.compile(
     re.I,
 )
 
+_CONTENT_ATTEMPTS = 3
+_CONTENT_RETRY_SECONDS = 2.0
+_SETTLE_TIMEOUT_MS = 5000
+
 _BLOCK_IDS = ("sec-if-cpt-container", "sec-cpt-if", "cf-chl-widget", "challenge-form")
 
 CONNECT_HELP = """
@@ -184,14 +188,36 @@ class PageFetcher:
             except Exception:
                 continue
 
+    def _settle(self, page: Page) -> None:
+        for state in ("load", "networkidle"):
+            try:
+                page.wait_for_load_state(state, timeout=_SETTLE_TIMEOUT_MS)
+            except Exception:
+                pass
+
+    def _content(self, page: Page) -> str:
+        for attempt in range(1, _CONTENT_ATTEMPTS + 1):
+            try:
+                return page.content()
+            except Exception as exc:
+                if "navigating" not in str(exc) or attempt == _CONTENT_ATTEMPTS:
+                    raise
+                log.debug("Page still navigating (attempt %d/%d), retrying", attempt, _CONTENT_ATTEMPTS)
+                self._settle(page)
+                time.sleep(_CONTENT_RETRY_SECONDS)
+        return ""
+
     def _await_challenge(self, page: Page) -> None:
         deadline = time.monotonic() + self.settings.challenge_wait_seconds
-        while time.monotonic() < deadline and is_blocked(page.content()):
+        while time.monotonic() < deadline and is_blocked(self._content(page)):
             page.wait_for_timeout(1000)
 
     def _scroll(self, page: Page) -> None:
         for _ in range(random.randint(2, 4)):
-            page.evaluate("y => window.scrollBy(0, y)", random.randint(600, 1400))
+            try:
+                page.evaluate("y => window.scrollBy(0, y)", random.randint(600, 1400))
+            except Exception:
+                self._settle(page)
             page.wait_for_timeout(random.randint(300, 900))
 
     def fetch(self, url: str, wait_selector: Optional[str] = None) -> Optional[str]:
@@ -199,6 +225,7 @@ class PageFetcher:
         try:
             page = self._page()
             response = page.goto(url, wait_until="domcontentloaded")
+            self._settle(page)
             if response and response.status >= 400:
                 log.debug("HTTP %s for %s", response.status, url)
             self._await_challenge(page)
@@ -209,7 +236,8 @@ class PageFetcher:
                 except PlaywrightTimeout:
                     log.debug("Selector %s not found on %s", wait_selector, url)
             self._scroll(page)
-            return page.content()
+            self._settle(page)
+            return self._content(page)
         except Exception as exc:
             log.error("Failed to fetch %s: %s", url, exc)
             return None
