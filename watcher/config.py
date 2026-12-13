@@ -30,6 +30,7 @@ class ScoreGroup:
     max_points: Optional[int] = None
     fields: List[str] = field(default_factory=lambda: list(ALL_FIELDS))
     negations: List[str] = field(default_factory=list)
+    warning: Optional[str] = None
 
 
 @dataclass

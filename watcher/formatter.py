@@ -48,9 +48,15 @@ def score_color(score: int) -> str:
     return "#57606a"
 
 
+def warnings(alert: Alert) -> List[str]:
+    return list(alert.tags.get("warning", []))
+
+
 def tag_list(alert: Alert) -> List[str]:
     seen: List[str] = []
-    for values in alert.tags.values():
+    for name, values in alert.tags.items():
+        if name == "warning":
+            continue
         for value in values:
             if value not in seen:
                 seen.append(value)
@@ -83,6 +89,7 @@ def subject(alerts: List[Alert]) -> str:
 
 def to_plain_text(alert: Alert) -> str:
     rows = [f"{header(alert)} · {alert.profile_name}", alert.listing.title]
+    rows += [f"  ⚠️ {w}" for w in warnings(alert)]
     rows += [f"  {label}: {value}" for label, value in facts(alert)]
     if alert.reasons:
         rows.append(f"  Why: {' | '.join(alert.reasons)}")
@@ -95,8 +102,9 @@ def to_telegram_html(alert: Alert) -> str:
     rows = [
         f"<b>{esc(header(alert))} · {esc(alert.profile_name)} · {esc(score_label(alert))}</b>",
         f"<b>{esc(alert.listing.title)}</b>",
-        "",
     ]
+    rows += [f"⚠️ <b>{esc(w)}</b>" for w in warnings(alert)]
+    rows += [""]
     rows += [f"{esc(label)}: {esc(value)}" for label, value in facts(alert)[1:]]
     if alert.reasons:
         rows.append("")
@@ -119,6 +127,11 @@ def _email_card(alert: Alert) -> str:
         for tag in tag_list(alert)
     )
     reasons = "".join(f"<li>{esc(r)}</li>" for r in alert.reasons)
+    warning_html = "".join(
+        f"<div style='margin:0 0 8px;padding:6px 10px;border-radius:6px;background:#fff8c5;"
+        f"color:#7d4e00;font-size:13px;font-weight:600'>⚠️ {esc(w)}</div>"
+        for w in warnings(alert)
+    )
     return (
         "<div style='border:1px solid #d0d7de;border-radius:8px;padding:16px;margin:0 0 16px'>"
         f"<div style='font-size:12px;color:#57606a'>{esc(header(alert))} · {esc(alert.profile_name)}</div>"
@@ -126,6 +139,7 @@ def _email_card(alert: Alert) -> str:
         f"<div style='font-size:16px;font-weight:600'>{esc(alert.listing.title)}</div>"
         f"<div style='font-size:20px;font-weight:700;color:{color};margin-left:12px;white-space:nowrap'>"
         f"{esc(score_label(alert))}</div></div>"
+        f"{warning_html}"
         f"<table style='font-size:14px;border-collapse:collapse'>{rows}</table>"
         f"<div style='margin:10px 0 4px'>{chips}</div>"
         f"<ul style='font-size:13px;color:#24292f;margin:6px 0 12px;padding-left:18px'>{reasons}</ul>"

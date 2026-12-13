@@ -8,6 +8,7 @@ from .models import Listing, MatchResult
 
 _SEPARATORS = re.compile(r"[-_/|,;:()\[\]+*•]+")
 _SPACES = re.compile(r"\s+")
+WARNING_TAG = "warning"
 
 
 def normalize(text: str) -> str:
@@ -79,6 +80,10 @@ def score_listing(profile: Profile, listing: Listing) -> Tuple[int, List[str], D
             continue
         total += points
         tags[group.name] = hits
+        if group.warning:
+            tags.setdefault(WARNING_TAG, [])
+            if group.warning not in tags[WARNING_TAG]:
+                tags[WARNING_TAG].append(group.warning)
         reasons.append(f"{group.label} {points:+d} ({', '.join(hits)})")
     return max(0, min(100, total)), reasons, tags
 

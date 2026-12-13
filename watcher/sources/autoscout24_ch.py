@@ -1,160 +1,116 @@
 from __future__ import annotations
 
+import json
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, Iterator, List, Optional
 from urllib.parse import urljoin
 
 from bs4 import BeautifulSoup
 
 from ..models import DetailData, Listing
-from .base import (
-    Source,
-    clean,
-    collect_strings,
-    find_object_by_id,
-    load_json_script,
-    parse_km,
-    parse_number,
-    parse_year,
-    visible_text,
-    walk,
-)
+from .base import Source, clean, parse_km, parse_number, walk
 
 BASE_URL = "https://www.autoscout24.ch"
-_DETAIL_HREF = re.compile(r"/de/d/(?:[^/?#]*-)?(\d+)")
-_AWD_VALUES = {"all", "awd", "4wd", "four_wheel", "fourwheel", "allwheel", "all_wheel"}
-_EQUIPMENT_KEYS = ("equipment", "features", "options", "standardEquipment", "optionalEquipment", "equipmentItems")
-_DESCRIPTION_KEYS = ("description", "teaser", "sellerComment", "comment")
-_SPEC_KEYS = ("bodyType", "fuelType", "transmissionType", "transmission", "driveType", "drive",
-              "horsePower", "kiloWatts", "cubicCapacity", "conditionType", "type")
+_ID_IN_URL = re.compile(r"-(\d{5,})(?:[/?#]|$)")
+_DETAIL_HREF = re.compile(r"/de/d/[^\"'?#]*-(\d{5,})")
+_EQUIPMENT_SECTIONS = ("#expandable-equipment-optional li", "#expandable-equipment-standard li")
+_SPEC_SECTIONS = (
+    "#expandable-vehicle-history-and-identification",
+    "#expandable-technic",
+    "#expandable-warranty-and-returns",
+)
+_DESCRIPTION_SECTIONS = ("#expandable-description", "#expandable-remarks")
 
 
-def _name(value: Any) -> str:
-    if isinstance(value, dict):
-        return str(value.get("name") or value.get("label") or value.get("key") or "")
-    return str(value or "")
+def _offers(soup: BeautifulSoup) -> Iterator[Dict[str, Any]]:
+    for tag in soup.find_all("script", attrs={"type": "application/ld+json"}):
+        try:
+            data = json.loads(tag.string or "")
+        except json.JSONDecodeError:
+            continue
+        for node in walk(data):
+            if isinstance(node, dict) and isinstance(node.get("itemOffered"), dict):
+                yield node
 
 
-def _looks_like_listing(node: Any) -> bool:
-    return (
-        isinstance(node, dict)
-        and "id" in node
-        and str(node.get("id", "")).isdigit()
-        and "price" in node
-        and ("mileage" in node or "make" in node or "versionFullName" in node)
-    )
+def _listing_id(url: str) -> Optional[str]:
+    match = _ID_IN_URL.search(url)
+    return match.group(1) if match else None
 
 
 class AutoScout24ChSource(Source):
     name = "autoscout24_ch"
     currency = "CHF"
-    search_wait_selector = "script#__NEXT_DATA__"
-    detail_wait_selector = "script#__NEXT_DATA__"
+    search_wait_selector = "script[type='application/ld+json']"
+    detail_wait_selector = "#expandable-equipment"
 
     def parse_search(self, html: str, search_url: str) -> List[Listing]:
         soup = BeautifulSoup(html, "lxml")
-        data = load_json_script(soup, "__NEXT_DATA__")
         listings: Dict[str, Listing] = {}
-        if data is not None:
-            for node in walk(data):
-                if _looks_like_listing(node):
-                    listing = self._from_json(node)
-                    if listing and listing.listing_id not in listings:
-                        listings[listing.listing_id] = listing
+        for offer in _offers(soup):
+            listing = self._from_offer(offer)
+            if listing:
+                listings.setdefault(listing.listing_id, listing)
         if not listings:
             for listing in self._from_anchors(soup):
                 listings.setdefault(listing.listing_id, listing)
         return list(listings.values())
 
-    def _from_json(self, node: Dict[str, Any]) -> Optional[Listing]:
-        listing_id = str(node["id"])
-        make = _name(node.get("make"))
-        model = _name(node.get("model"))
-        version = str(node.get("versionFullName") or node.get("version") or node.get("title") or "")
-        if model and version.lower().startswith(model.lower()):
-            model = ""
-        title = clean(" ".join(filter(None, [make, model, version])))
-        price_raw = node.get("price")
-        if isinstance(price_raw, dict):
-            price_raw = price_raw.get("amount") or price_raw.get("value") or price_raw.get("price")
-        year = parse_year(node.get("firstRegistrationYear")) or parse_year(node.get("firstRegistrationDate"))
-        seller = node.get("seller") if isinstance(node.get("seller"), dict) else {}
-        location = clean(" ".join(filter(None, [
-            str(seller.get("zipCode") or node.get("zipCode") or ""),
-            str(seller.get("city") or node.get("city") or ""),
-        ])))
+    def _from_offer(self, offer: Dict[str, Any]) -> Optional[Listing]:
+        url = str(offer.get("url") or "")
+        listing_id = _listing_id(url)
+        if not listing_id:
+            return None
+        car = offer["itemOffered"]
+        seller = offer.get("seller") if isinstance(offer.get("seller"), dict) else {}
+        address = seller.get("address") if isinstance(seller.get("address"), dict) else {}
+        mileage = car.get("mileageFromOdometer")
+        engine = car.get("vehicleEngine") if isinstance(car.get("vehicleEngine"), dict) else {}
+        power = engine.get("enginePower") if isinstance(engine.get("enginePower"), dict) else {}
+        specs = [
+            f"Getriebe: {car.get('vehicleTransmission')}" if car.get("vehicleTransmission") else "",
+            f"Kraftstoff: {engine.get('fuelType')}" if engine.get("fuelType") else "",
+            f"{power.get('value')} {power.get('unitText', '')}".strip() if power.get("value") else "",
+        ]
         return Listing(
             source=self.name,
             listing_id=listing_id,
-            url=self._listing_url(node, listing_id),
-            title=title or f"Listing {listing_id}",
-            price=parse_number(price_raw),
-            currency=str(node.get("currency") or self.currency).upper(),
-            mileage_km=parse_km(node.get("mileage")),
-            year=year,
-            location=location,
-            specs=self._specs(node),
-            description=clean(str(node.get("teaser") or "")),
+            url=urljoin(BASE_URL, url),
+            title=clean(str(car.get("name") or "")) or f"Listing {listing_id}",
+            price=parse_number(offer.get("price")),
+            currency=str(offer.get("priceCurrency") or self.currency).upper(),
+            mileage_km=parse_km(mileage.get("value") if isinstance(mileage, dict) else mileage),
+            year=None,
+            location=clean(f"{address.get('postalCode', '')} {address.get('addressLocality', '')}"),
+            specs=[s for s in specs if s],
         )
-
-    @staticmethod
-    def _specs(node: Dict[str, Any]) -> List[str]:
-        specs: List[str] = []
-        for key in _SPEC_KEYS:
-            value = node.get(key)
-            if value in (None, "", []):
-                continue
-            text = _name(value)
-            specs.append(f"{key}: {text}")
-            if key in ("driveType", "drive") and text.lower().replace("-", "_") in _AWD_VALUES:
-                specs.append("Allrad")
-        return specs
-
-    @staticmethod
-    def _listing_url(node: Dict[str, Any], listing_id: str) -> str:
-        for key in ("url", "detailUrl", "href", "link"):
-            value = node.get(key)
-            if isinstance(value, str) and listing_id in value:
-                return urljoin(BASE_URL, value)
-        return f"{BASE_URL}/de/d/{listing_id}"
 
     def _from_anchors(self, soup: BeautifulSoup) -> List[Listing]:
         out: List[Listing] = []
         for anchor in soup.find_all("a", href=_DETAIL_HREF):
-            match = _DETAIL_HREF.search(anchor["href"])
+            listing_id = _DETAIL_HREF.search(anchor["href"]).group(1)
             text = clean(anchor.get_text(" "))
-            if not match or not text:
-                continue
-            price_match = re.search(r"CHF\s*([\d'’.]+)", text)
+            price = re.search(r"CHF\s*([\d'’.]+)", text)
             out.append(Listing(
                 source=self.name,
-                listing_id=match.group(1),
+                listing_id=listing_id,
                 url=urljoin(BASE_URL, anchor["href"]),
-                title=text[:140],
-                price=parse_number(price_match.group(1).replace(".", "")) if price_match else None,
+                title=text[:140] or f"Listing {listing_id}",
+                price=parse_number(price.group(1).replace(".", "")) if price else None,
                 currency=self.currency,
                 mileage_km=parse_km(text),
-                year=parse_year(text),
-                specs=[text],
             ))
         return out
 
     def parse_detail(self, html: str, listing: Listing) -> DetailData:
         soup = BeautifulSoup(html, "lxml")
-        data = load_json_script(soup, "__NEXT_DATA__")
-        node = find_object_by_id(data, listing.listing_id) if data is not None else None
-        if node is None:
-            return DetailData(description=visible_text(soup))
-
-        equipment: List[str] = []
-        for key in _EQUIPMENT_KEYS:
-            if key in node:
-                equipment.extend(collect_strings(node[key]))
-        description = " ".join(clean(str(node.get(k))) for k in _DESCRIPTION_KEYS if node.get(k))
-        if not equipment:
-            equipment = collect_strings(node)
+        equipment = [clean(li.get_text(" ")) for selector in _EQUIPMENT_SECTIONS for li in soup.select(selector)]
+        specs = [clean(el.get_text(" | ")) for selector in _SPEC_SECTIONS for el in soup.select(selector)]
+        description = next(
+            (clean(el.get_text(" ")) for selector in _DESCRIPTION_SECTIONS for el in soup.select(selector)), ""
+        )
         return DetailData(
             description=description,
             equipment=list(dict.fromkeys(e for e in equipment if e)),
-            specs=self._specs(node),
+            specs=[s for s in specs if s],
         )

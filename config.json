@@ -95,8 +95,6 @@
           "points": -50,
           "mode": "once",
           "keywords": [
-            "unfall",
-            "unfallwagen",
             "motorschaden",
             "getriebeschaden",
             "nur für export",
@@ -114,6 +112,30 @@
             "nein",
             "frei"
           ]
+        },
+        {
+          "name": "accident",
+          "label": "Accident disclosed",
+          "points": -15,
+          "mode": "once",
+          "keywords": [
+            "unfall",
+            "unfallwagen",
+            "beschädigt"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ],
+          "warning": "Unfall / Damage noted"
         }
       ],
       "searches": [
@@ -220,8 +242,6 @@
           "points": -50,
           "mode": "once",
           "keywords": [
-            "unfall",
-            "unfallwagen",
             "motorschaden",
             "getriebeschaden",
             "nur für export",
@@ -239,6 +259,30 @@
             "nein",
             "frei"
           ]
+        },
+        {
+          "name": "accident",
+          "label": "Accident disclosed",
+          "points": -15,
+          "mode": "once",
+          "keywords": [
+            "unfall",
+            "unfallwagen",
+            "beschädigt"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ],
+          "warning": "Unfall / Damage noted"
         }
       ],
       "searches": [
@@ -248,7 +292,7 @@
         },
         {
           "source": "mobile_de",
-          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015&isSearchRequest=true&ml=%3A230000&ms=25200%3B31&od=up&p=%3A11500&s=Car&sb=p&vc=Car"
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015&isSearchRequest=true&ml=%3A230000&ms=25200%3B25&ms=25200%3B62&ms=25200%3B63&od=up&p=%3A11500&s=Car&sb=p&vc=Car"
         },
         {
           "source": "kleinanzeigen",
