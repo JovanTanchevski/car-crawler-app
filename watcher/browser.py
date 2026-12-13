@@ -162,12 +162,16 @@ class PageFetcher:
                 self._worker = self._context.new_page()
         return self._worker
 
-    def __exit__(self, *exc) -> None:
+    def close_tabs(self) -> None:
         if self._worker is not None and not self._worker.is_closed():
             try:
                 self._worker.close()
             except Exception:
                 pass
+        self._worker = None
+
+    def __exit__(self, *exc) -> None:
+        self.close_tabs()
         if self._playwright:
             self._playwright.stop()
 
