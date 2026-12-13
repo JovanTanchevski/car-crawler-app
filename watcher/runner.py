@@ -42,18 +42,23 @@ class Watcher:
         self.blocked: Set[str] = set()
 
     def run(self) -> List[Alert]:
+        with PageFetcher(self.config.browser) as fetcher:
+            return self.run_with(fetcher)
+
+    def run_with(self, fetcher: PageFetcher) -> List[Alert]:
         self.store = None if self.dry_run else SeenStore(self.config.database_path)
         alerts: List[Alert] = []
         try:
-            with PageFetcher(self.config.browser) as fetcher:
-                for profile in self.profiles:
-                    for search in profile.searches:
-                        if self.source_names and search.source not in self.source_names:
-                            continue
-                        try:
-                            alerts.extend(self._run_search(fetcher, profile, search))
-                        except Exception:
-                            log.exception("[%s] %s search failed", profile.id, search.source)
+            for profile in self.profiles:
+                for search in profile.searches:
+                    if self.source_names and search.source not in self.source_names:
+                        continue
+                    if not fetcher.is_connected():
+                        raise ConnectionError("Lost connection to Chrome")
+                    try:
+                        alerts.extend(self._run_search(fetcher, profile, search))
+                    except Exception:
+                        log.exception("[%s] %s search failed", profile.id, search.source)
         finally:
             if self.store:
                 self.store.close()
@@ -71,7 +76,7 @@ class Watcher:
             return []
         if is_blocked(html):
             self.blocked.add(source.name)
-            log.warning("[%s] %s blocked the request. Run `python main.py --warmup` to refresh the Chrome profile.",
+            log.warning("[%s] %s blocked the request. Open the site in your Chrome tab and pass the check once.",
                         profile.id, source.name)
             return []
         listings = source.parse_search(html, search.url)

@@ -2,7 +2,7 @@
 
 Watches pre-filtered search URLs on **mobile.de**, **autoscout24.ch** and **kleinanzeigen.de**, rates every candidate from 0 to 100, and sends Telegram messages and/or a Gmail digest for good new deals and price drops.
 
-- Browser: [patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-python) (a drop-in Playwright replacement) driving your installed Google Chrome with a persistent profile.
+- Browser: attaches to **your already-running Google Chrome** over the DevTools protocol (via [patchright](https://github.com/Kaliiiiiiiiii-Vinyzu/patchright-python), a drop-in Playwright replacement), so the sites see your real cookies, history and fingerprint. The watcher opens its own background tabs and closes only those. Your Chrome window stays open.
 - Storage: SQLite (`seen_listings.db`).
 - Config: `config.json` (search URLs, CHF→EUR rate, limits, scoring) plus `.env` (secrets).
 
@@ -14,7 +14,6 @@ Watches pre-filtered search URLs on **mobile.de**, **autoscout24.ch** and **klei
 cd ~/Desktop/car-deal-watcher
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
-.venv/bin/patchright install chromium
 cp .env.example .env
 ```
 
@@ -24,11 +23,10 @@ cp .env.example .env
 cd $HOME\Desktop\car-deal-watcher
 py -3 -m venv .venv
 .\.venv\Scripts\pip install -r requirements.txt
-.\.venv\Scripts\patchright install chromium
 Copy-Item .env.example .env
 ```
 
-Google Chrome must be installed. `patchright install chromium` is only a fallback, used when Chrome can't be started.
+Google Chrome must be installed. No separate browser download is needed.
 
 ## 2. Secrets (`.env`)
 
@@ -54,23 +52,49 @@ Each channel is optional. A channel without credentials is skipped.
 1. Message @BotFather, run `/newbot`, and copy the token.
 2. Send any message to your new bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` and copy `message.chat.id`.
 
-## 3. Warm up the Chrome profile (mobile.de / autoscout24.ch)
+## 3. Connect to your Chrome (2 steps)
 
-mobile.de (Akamai) and autoscout24.ch (Cloudflare) sometimes show a human check: "Press & hold" or "Nur einen Moment…". Pass it once by hand in the watcher's own Chrome profile (`browser-profile/`). The cookies are then reused on later runs.
+### Step 1: Enable remote debugging in your normal Chrome
+
+**macOS and Windows (recommended):**
+
+1. Open your regular Google Chrome.
+2. Go to `chrome://inspect/#remote-debugging` and turn remote debugging **on**.
+
+Chrome then writes its debugging port to a `DevToolsActivePort` file, and the watcher finds it automatically:
+
+| OS | File |
+|---|---|
+| macOS | `~/Library/Application Support/Google/Chrome/DevToolsActivePort` |
+| Windows | `%LOCALAPPDATA%\Google\Chrome\User Data\DevToolsActivePort` |
+
+**Alternative: start Chrome with a fixed port.** Quit Chrome completely first.
 
 ```bash
-.venv/bin/python main.py --warmup
+open -a "Google Chrome" --args --remote-debugging-port=9222
 ```
 
 ```powershell
-.\.venv\Scripts\python main.py --warmup
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" --remote-debugging-port=9222
 ```
 
-Chrome opens a tab for each site. Accept the cookie banners, complete any check, and open one search results page on each site. Then press **Enter** in the terminal.
+Recent Chrome versions ignore `--remote-debugging-port` on the default profile. If `http://127.0.0.1:9222/json/version` doesn't respond, use the `chrome://inspect` toggle instead.
 
-Repeat this whenever the log shows `blocked the request`. The run doesn't crash on a block: it logs the source as blocked and skips it for the rest of that run. While a check is showing during a normal run, the watcher waits up to `challenge_wait_seconds` (default 25), so you can also clear it in the visible window.
+### Step 2: Run the watcher
 
-Close any watcher run before warming up, because a Chrome profile can only be used by one process at a time.
+```bash
+.venv/bin/python main.py --dry-run
+```
+
+```powershell
+.\.venv\Scripts\python main.py --dry-run
+```
+
+New tabs open in your Chrome, load the search and detail pages, and close again. If Chrome isn't running or remote debugging is off, the run stops with exit code 2 and prints these steps.
+
+If mobile.de or autoscout24.ch shows a human check ("Press & hold", "Nur einen Moment…"), the watcher waits up to `challenge_wait_seconds` (default 25), so you can complete it in that tab. You can also open the site once yourself in Chrome beforehand. Your real session cookies are then reused.
+
+**Security note:** while remote debugging is on, any program running on your computer can control your Chrome, including logged-in sessions. Turn it off when you don't need the watcher.
 
 ## 4. Running
 
@@ -78,7 +102,8 @@ Close any watcher run before warming up, because a Chrome profile can only be us
 .venv/bin/python main.py --dry-run
 .venv/bin/python main.py
 .venv/bin/python main.py --profile vw_passat_b8 --source autoscout24_ch --dry-run
-.venv/bin/python main.py --headless -v
+.venv/bin/python main.py -v
+.venv/bin/python main.py --daemon
 ```
 
 `--dry-run` prints every listing that would alert, with score and reasons. It doesn't write to SQLite or send anything.
@@ -108,7 +133,29 @@ To tune results, edit the keywords, points, `max_points`, `min_score` or `rules[
 
 ## 6. Scheduling
 
-The browser runs visibly by default (`"headless": false`), which passes bot checks most reliably. Schedule the job inside your logged-in user session.
+### Recommended: daemon mode (Chrome asks only once)
+
+Chrome asks **"Allow remote debugging?"** every time a program connects. Daemon mode connects **once** at startup, keeps that connection open, and crawls every `interval_minutes` (default `60` in `config.json`):
+
+```bash
+.venv/bin/python main.py --daemon
+```
+
+```powershell
+.\.venv\Scripts\python main.py --daemon
+```
+
+- Click **Allow** once when Chrome asks. Later crawls reuse the same connection, so Chrome doesn't ask again.
+- Crawls run in one minimized background window, which is kept between crawls.
+- Press Ctrl+C to stop. The current step finishes first.
+- If Chrome is closed or remote debugging is turned off, the daemon retries every 60 s and reconnects. That reconnect counts as a new connection, so Chrome asks again.
+- `--daemon --dry-run` prints matches each interval without saving or alerting.
+
+To keep the daemon running in a terminal you can close: `nohup .venv/bin/python main.py --daemon >> watcher.log 2>&1 &` (macOS), or `Start-Process -WindowStyle Hidden` (Windows). To start it at login, use the launchd or Task Scheduler setup below with the `--daemon` argument and no repeat interval.
+
+### One-shot runs
+
+Use the setups below only if you don't use `--daemon`. Each scheduled run connects again, so Chrome asks again every time. Chrome must be open with remote debugging on; otherwise the run exits with code 2 and does nothing.
 
 ### macOS: launchd (recommended)
 
@@ -144,10 +191,8 @@ macOS privacy protection (TCC) blocks background jobs from reading `~/Desktop`. 
 ### macOS: cron (alternative)
 
 ```cron
-*/30 * * * * cd /Users/YOU/car-deal-watcher && .venv/bin/python main.py --headless >> watcher.log 2>&1
+*/30 * * * * cd /Users/YOU/car-deal-watcher && .venv/bin/python main.py >> watcher.log 2>&1
 ```
-
-cron has no access to your GUI session, so use `--headless`. Note that headless mode is blocked more often.
 
 ### Windows: Task Scheduler (PowerShell)
 
@@ -166,7 +211,7 @@ Start-ScheduledTask -TaskName "CarDealWatcher"
 Unregister-ScheduledTask -TaskName "CarDealWatcher" -Confirm:$false
 ```
 
-A task registered this way runs only while you are logged in, so the Chrome window can open. To keep a log file, use `-Execute "powershell.exe"` with `-Argument "-NoProfile -Command `"& '$dir\.venv\Scripts\python.exe' main.py *>> '$dir\watcher.log'`""`.
+A task registered this way runs only while you are logged in, so it can reach your open Chrome. To keep a log file, use `-Execute "powershell.exe"` with `-Argument "-NoProfile -Command `"& '$dir\.venv\Scripts\python.exe' main.py *>> '$dir\watcher.log'`""`.
 
 ## 7. Config reference
 
@@ -174,9 +219,11 @@ A task registered this way runs only while you are logged in, so the Chrome wind
 |---|---|
 | `chf_to_eur` | Conversion rate for CHF listings |
 | `min_score` | Global alert threshold. Can be overridden per profile |
-| `browser.channel` | `"chrome"` (installed Chrome). Use `null` for bundled Chromium |
-| `browser.user_data_dir` | Persistent profile folder (`browser-profile`) |
-| `browser.headless` | `false` = visible window (most reliable) |
+| `interval_minutes` | Minutes between crawls in `--daemon` mode (default 60) |
+| `browser.minimize_worker_window` | Minimize the watcher's background window (default `true`) |
+| `browser.cdp_url` | DevTools endpoint to try (default `http://127.0.0.1:9222`) |
+| `browser.use_devtools_active_port` | Read Chrome's `DevToolsActivePort` file first (default `true`) |
+| `browser.devtools_active_port_file` | Custom path to that file (default: the OS-specific path) |
 | `browser.max_detail_fetches_per_run` | Detail-page limit per run. Listings over the limit are checked on the next run |
 | `profiles[].searches` | Any search URL from the site: set filters in the browser, then copy the address bar |
 | `profiles[].rules` | Hard keyword requirements (`required: true`) |

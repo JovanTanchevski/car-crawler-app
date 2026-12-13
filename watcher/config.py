@@ -53,13 +53,10 @@ class Profile:
 
 @dataclass
 class BrowserSettings:
-    channel: Optional[str] = "chrome"
-    headless: bool = False
-    user_data_dir: Optional[str] = None
-    user_agent: str = ""
-    viewport: Dict[str, int] = field(default_factory=lambda: {"width": 1440, "height": 900})
-    locale: str = "de-DE"
-    timezone_id: str = "Europe/Berlin"
+    cdp_url: Optional[str] = "http://127.0.0.1:9222"
+    use_devtools_active_port: bool = True
+    devtools_active_port_file: Optional[str] = None
+    minimize_worker_window: bool = True
     min_delay_seconds: float = 4.0
     max_delay_seconds: float = 8.0
     navigation_timeout_seconds: float = 45.0
@@ -92,7 +89,7 @@ class AppConfig:
     telegram: TelegramSettings
     email: EmailSettings
     profiles: List[Profile]
-    warmup_urls: List[str] = field(default_factory=list)
+    interval_minutes: float = 60.0
 
 
 def _build_profile(raw: Dict[str, Any], default_min_score: int) -> Profile:
@@ -114,8 +111,6 @@ def load_config(config_path: Path, env_path: Optional[Path] = None) -> AppConfig
     raw = json.loads(config_path.read_text(encoding="utf-8"))
     notifications = raw.get("notifications", {})
     browser = BrowserSettings(**raw.get("browser", {}))
-    if browser.user_data_dir:
-        browser.user_data_dir = str((config_path.parent / browser.user_data_dir).resolve())
     default_min_score = int(raw.get("min_score", 55))
     return AppConfig(
         chf_to_eur=float(raw["chf_to_eur"]),
@@ -133,5 +128,5 @@ def load_config(config_path: Path, env_path: Optional[Path] = None) -> AppConfig
             recipient=os.getenv("NOTIFY_EMAIL", "") or DEFAULT_NOTIFY_EMAIL,
         ),
         profiles=[_build_profile(p, default_min_score) for p in raw["profiles"]],
-        warmup_urls=raw.get("warmup_urls", []),
+        interval_minutes=float(raw.get("interval_minutes", 60)),
     )

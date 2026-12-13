@@ -1,12 +1,17 @@
 from __future__ import annotations
 
+import json
 import logging
+import os
+import platform
 import random
 import re
 import time
-from typing import Any, Dict, List, Optional
+import urllib.request
+from pathlib import Path
+from typing import List, Optional
 
-from patchright.sync_api import BrowserContext, Page, Playwright, sync_playwright
+from patchright.sync_api import Browser, BrowserContext, Page, Playwright, sync_playwright
 from patchright.sync_api import TimeoutError as PlaywrightTimeout
 
 from .config import BrowserSettings
@@ -29,8 +34,20 @@ _BLOCK_MARKERS = re.compile(
     re.I,
 )
 
-
 _BLOCK_IDS = ("sec-if-cpt-container", "sec-cpt-if", "cf-chl-widget", "challenge-form")
+
+CONNECT_HELP = """
+Could not connect to your Google Chrome.
+
+  1. Open your normal Google Chrome.
+  2. Go to chrome://inspect/#remote-debugging and enable remote debugging
+     (or start Chrome with --remote-debugging-port=9222).
+  3. Run main.py again and keep Chrome open while it runs.
+"""
+
+
+class ChromeNotAvailable(RuntimeError):
+    pass
 
 
 def is_blocked(html: str) -> bool:
@@ -38,60 +55,113 @@ def is_blocked(html: str) -> bool:
     return bool(_BLOCK_MARKERS.search(head)) or any(f'id="{marker}"' in head for marker in _BLOCK_IDS)
 
 
+def default_devtools_port_file() -> Optional[Path]:
+    system = platform.system()
+    if system == "Darwin":
+        return Path.home() / "Library/Application Support/Google/Chrome/DevToolsActivePort"
+    if system == "Windows":
+        local = os.environ.get("LOCALAPPDATA")
+        return Path(local) / "Google/Chrome/User Data/DevToolsActivePort" if local else None
+    return Path.home() / ".config/google-chrome/DevToolsActivePort"
+
+
+def _endpoint_from_port_file(path: Optional[Path]) -> Optional[str]:
+    if not path or not path.exists():
+        return None
+    lines = [line.strip() for line in path.read_text(encoding="utf-8", errors="ignore").splitlines() if line.strip()]
+    if not lines or not lines[0].isdigit():
+        return None
+    ws_path = lines[1] if len(lines) > 1 else ""
+    return f"ws://127.0.0.1:{lines[0]}{ws_path}" if ws_path else f"http://127.0.0.1:{lines[0]}"
+
+
+def _http_endpoint_alive(url: str) -> bool:
+    try:
+        with urllib.request.urlopen(f"{url.rstrip('/')}/json/version", timeout=3) as response:
+            return "webSocketDebuggerUrl" in json.loads(response.read().decode("utf-8"))
+    except Exception:
+        return False
+
+
 class PageFetcher:
     def __init__(self, settings: BrowserSettings) -> None:
         self.settings = settings
         self._playwright: Optional[Playwright] = None
+        self._browser: Optional[Browser] = None
         self._context: Optional[BrowserContext] = None
-        self._browser = None
         self._last_request_at = 0.0
+        self._worker: Optional[Page] = None
 
-    def _context_options(self, channel: Optional[str]) -> Dict[str, Any]:
-        options: Dict[str, Any] = {
-            "locale": self.settings.locale,
-            "timezone_id": self.settings.timezone_id,
-        }
-        if channel:
-            options["no_viewport"] = True
-        else:
-            options["viewport"] = self.settings.viewport
-            if self.settings.user_agent:
-                options["user_agent"] = self.settings.user_agent
-        return options
-
-    def _launch(self, channel: Optional[str]) -> None:
-        options = self._context_options(channel)
-        launch_args: Dict[str, Any] = {"headless": self.settings.headless}
-        if channel:
-            launch_args["channel"] = channel
-        if self.settings.user_data_dir:
-            self._context = self._playwright.chromium.launch_persistent_context(
-                self.settings.user_data_dir, **launch_args, **options
-            )
-        else:
-            self._browser = self._playwright.chromium.launch(**launch_args)
-            self._context = self._browser.new_context(**options)
+    def _candidates(self) -> List[str]:
+        out: List[str] = []
+        if self.settings.use_devtools_active_port:
+            port_file = Path(self.settings.devtools_active_port_file).expanduser() \
+                if self.settings.devtools_active_port_file else default_devtools_port_file()
+            endpoint = _endpoint_from_port_file(port_file)
+            if endpoint:
+                out.append(endpoint)
+        if self.settings.cdp_url:
+            out.append(self.settings.cdp_url)
+        return list(dict.fromkeys(out))
 
     def __enter__(self) -> "PageFetcher":
         self._playwright = sync_playwright().start()
-        channel = self.settings.channel or None
-        try:
-            self._launch(channel)
-            log.info("Browser started (%s%s)", channel or "bundled chromium",
-                     ", persistent profile" if self.settings.user_data_dir else "")
-        except Exception as exc:
-            if not channel:
-                raise
-            log.warning("Could not start channel '%s' (%s). Falling back to bundled Chromium.", channel, exc)
-            self._launch(None)
+        errors: List[str] = []
+        for endpoint in self._candidates():
+            if endpoint.startswith("http") and not _http_endpoint_alive(endpoint):
+                errors.append(f"{endpoint}: not reachable")
+                continue
+            try:
+                self._browser = self._playwright.chromium.connect_over_cdp(endpoint, timeout=15000)
+                break
+            except Exception as exc:
+                errors.append(f"{endpoint}: {exc}")
+        if self._browser is None:
+            self._playwright.stop()
+            for error in errors:
+                log.debug("CDP attempt failed: %s", error)
+            raise ChromeNotAvailable(CONNECT_HELP)
+        self._context = self._browser.contexts[0] if self._browser.contexts else self._browser.new_context()
         self._context.set_default_navigation_timeout(self.settings.navigation_timeout_seconds * 1000)
+        log.info("Attached to your running Chrome (%d open tab(s))", len(self._context.pages))
         return self
 
-    def __exit__(self, *exc) -> None:
-        for closer in (self._context, self._browser):
+    def is_connected(self) -> bool:
+        return self._browser is not None and self._browser.is_connected()
+
+    def _open_worker(self) -> Page:
+        session = self._browser.new_browser_cdp_session()
+        with self._context.expect_page(timeout=15000) as created:
+            target = session.send("Target.createTarget", {
+                "url": "about:blank",
+                "newWindow": True,
+                "background": True,
+            })
+        page = created.value
+        if self.settings.minimize_worker_window:
             try:
-                if closer:
-                    closer.close()
+                window = session.send("Browser.getWindowForTarget", {"targetId": target["targetId"]})
+                session.send("Browser.setWindowBounds", {
+                    "windowId": window["windowId"],
+                    "bounds": {"windowState": "minimized"},
+                })
+            except Exception as exc:
+                log.debug("Could not minimize worker window: %s", exc)
+        return page
+
+    def _page(self) -> Page:
+        if self._worker is None or self._worker.is_closed():
+            try:
+                self._worker = self._open_worker()
+            except Exception as exc:
+                log.debug("Background window failed (%s), using a background tab", exc)
+                self._worker = self._context.new_page()
+        return self._worker
+
+    def __exit__(self, *exc) -> None:
+        if self._worker is not None and not self._worker.is_closed():
+            try:
+                self._worker.close()
             except Exception:
                 pass
         if self._playwright:
@@ -121,13 +191,13 @@ class PageFetcher:
 
     def _scroll(self, page: Page) -> None:
         for _ in range(random.randint(2, 4)):
-            page.mouse.wheel(0, random.randint(600, 1400))
+            page.evaluate("y => window.scrollBy(0, y)", random.randint(600, 1400))
             page.wait_for_timeout(random.randint(300, 900))
 
     def fetch(self, url: str, wait_selector: Optional[str] = None) -> Optional[str]:
         self._throttle()
-        page = self._context.new_page()
         try:
+            page = self._page()
             response = page.goto(url, wait_until="domcontentloaded")
             if response and response.status >= 400:
                 log.debug("HTTP %s for %s", response.status, url)
@@ -145,23 +215,3 @@ class PageFetcher:
             return None
         finally:
             self._last_request_at = time.monotonic()
-            try:
-                page.close()
-            except Exception:
-                pass
-
-    def warm_up(self, urls: List[str]) -> None:
-        pages = []
-        for url in urls:
-            page = self._context.new_page()
-            try:
-                page.goto(url, wait_until="domcontentloaded")
-            except Exception as exc:
-                log.warning("Could not open %s: %s", url, exc)
-            pages.append(page)
-        input("\nAccept cookie banners and solve any checks in the opened tabs, then press Enter to save the profile... ")
-        for page in pages:
-            try:
-                page.close()
-            except Exception:
-                pass

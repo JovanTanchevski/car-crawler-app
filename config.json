@@ -1,18 +1,13 @@
 {
   "chf_to_eur": 1.07,
   "min_score": 55,
+  "interval_minutes": 60,
   "database_path": "seen_listings.db",
   "browser": {
-    "channel": "chrome",
-    "headless": false,
-    "user_data_dir": "browser-profile",
-    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
-    "viewport": {
-      "width": 1440,
-      "height": 900
-    },
-    "locale": "de-DE",
-    "timezone_id": "Europe/Berlin",
+    "cdp_url": "http://127.0.0.1:9222",
+    "use_devtools_active_port": true,
+    "devtools_active_port_file": null,
+    "minimize_worker_window": true,
     "min_delay_seconds": 4,
     "max_delay_seconds": 8,
     "navigation_timeout_seconds": 45,
@@ -27,11 +22,6 @@
       "enabled": true
     }
   },
-  "warmup_urls": [
-    "https://suchen.mobile.de/fahrzeuge/search.html?isSearchRequest=true&s=Car&vc=Car",
-    "https://www.autoscout24.ch/de",
-    "https://www.kleinanzeigen.de/s-autos/c216"
-  ],
   "profiles": [
     {
       "id": "audi_a4_avant",
