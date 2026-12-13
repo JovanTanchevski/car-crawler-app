@@ -27,7 +27,7 @@
       "id": "audi_a4_avant",
       "name": "Audi A4 Avant",
       "max_price": {
-        "EUR": 12000
+        "EUR": 12500
       },
       "max_mileage_km": 250000,
       "min_year": null,
@@ -145,7 +145,7 @@
         },
         {
           "source": "mobile_de",
-          "url": "https://suchen.mobile.de/fahrzeuge/search.html?c=EstateCar&dam=false&fr=2016%3A&isSearchRequest=true&ml=%3A250000&ms=1900%3B9%3B%3B&p=%3A13000&s=Car&sb=doc&sd=down&vc=Car"
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?c=EstateCar&dam=false&fr=2016%3A&isSearchRequest=true&ml=%3A250000&ms=1900%3B9%3B%3B&p=%3A12500&s=Car&sb=doc&sd=down&vc=Car"
         },
         {
           "source": "autoscout24_ch",
@@ -158,9 +158,9 @@
       "name": "VW Passat B8 Alltrack/4Motion",
       "max_price": {
         "CHF": 10500,
-        "EUR": 11500
+        "EUR": 12000
       },
-      "max_mileage_km": 230000,
+      "max_mileage_km": 240000,
       "min_year": 2015,
       "rules": [
         {
@@ -186,7 +186,7 @@
             "digitaltacho",
             "digitaler tacho"
           ],
-          "required": true
+          "required": false
         }
       ],
       "scoring": [
@@ -205,7 +205,7 @@
         {
           "name": "digital_cluster",
           "label": "Digital cockpit",
-          "points": 35,
+          "points": 30,
           "mode": "once",
           "keywords": [
             "active info-display",
@@ -292,7 +292,7 @@
         },
         {
           "source": "mobile_de",
-          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015%3A&ft=FOUR_WHEEL_DRIVE&isSearchRequest=true&ml=%3A250000&ms=25200%3B25%3B%3B&ms=25200%3B40%3B%3B&p=%3A13000&s=Car&sb=doc&sd=down&vc=Car"
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015%3A&ft=FOUR_WHEEL_DRIVE&isSearchRequest=true&ml=%3A240000&ms=25200%3B25%3B%3B&ms=25200%3B40%3B%3B&p=%3A12000&s=Car&sb=doc&sd=down&vc=Car&ms=25200%3B62%3B%3B&ms=25200%3B63%3B%3B"
         },
         {
           "source": "kleinanzeigen",

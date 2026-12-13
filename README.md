@@ -121,13 +121,13 @@ If mobile.de or autoscout24.ch shows a human check ("Press & hold", "Nur einen M
 | Audi A4 | S line / sport | +25 |
 | Audi A4 | Extras | +10 each, max +45 |
 | VW Passat | AWD / Alltrack | +35 |
-| VW Passat | Digital cockpit | +35 |
+| VW Passat | Digital cockpit (bonus, not required) | +30 |
 | VW Passat | Extras | +10 each, max +30 |
 | Both | Heavy red flag (Motorschaden, Getriebeschaden, nur für Export, Bastlerfahrzeug) | −50 |
 | Both | Accident disclosed (Unfall, Unfallwagen, beschädigt) — adds a ⚠️ "Unfall / Damage noted" tag | −15 |
 
    The score is clamped to 0–100. Both penalties ignore negated mentions, so "kein Unfall", "Unfall: nein", "unfallfrei" and "Unbeschädigtes Fahrzeug" don’t count. A minor accident disclosure only costs 15 points, so well-specced cars can still alert, with the warning shown in Telegram and email.
-5. A listing alerts when its score is at least `min_score` (default **55**) and it meets every `required` rule. The Passat profile still requires both AWD/Alltrack **and** a digital cluster, checked on the full detail text.
+5. A listing alerts when its score is at least `min_score` (default **55**) and it meets every `required` rule. The Passat profile requires AWD/Alltrack (checked on the full detail text). A digital cluster adds +30 but is not required.
 6. Score, reasons and tags are stored in SQLite. A previously alerted listing alerts again only when its price drops.
 
 To tune results, edit the keywords, points, `max_points`, `min_score` or `rules[].required` in `config.json`.
