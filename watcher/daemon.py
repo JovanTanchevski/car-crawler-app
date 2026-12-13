@@ -59,8 +59,11 @@ class Daemon:
         log.info("Crawl started")
         watcher = Watcher(self.config, dry_run=self.dry_run,
                           profile_ids=self.profile_ids, source_names=self.source_names)
-        alerts = watcher.run_with(fetcher)
-        log.info("Crawl finished: %d alert(s)", len(alerts))
+        try:
+            alerts = watcher.run_with(fetcher)
+        finally:
+            fetcher.close_tabs()
+        log.info("Crawl finished: %d alert(s); Chrome connection kept open", len(alerts))
 
     def run(self) -> None:
         signal.signal(signal.SIGINT, self._request_stop)
