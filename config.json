@@ -38,6 +38,17 @@
       "min_year": 2016,
       "rules": [
         {
+          "name": "model",
+          "keywords": [
+            "a4"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        },
+        {
           "name": "diesel",
           "keywords": [
             "diesel",
@@ -196,6 +207,18 @@
       "min_year": 2015,
       "rules": [
         {
+          "name": "model",
+          "keywords": [
+            "passat",
+            "alltrack"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        },
+        {
           "name": "drivetrain",
           "keywords": [
             "alltrack",
@@ -324,7 +347,7 @@
         },
         {
           "source": "mobile_de",
-          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015%3A&fe=FOUR_WHEEL_DRIVE&isSearchRequest=true&ml=%3A240000&ms=25200%3B25%3B%3B&ms=25200%3B40%3B%3B&p=%3A12000&s=Car&sb=doc&sd=down&vc=Car&ms=25200%3B62%3B%3B&ms=25200%3B63%3B%3B"
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015%3A&fe=FOUR_WHEEL_DRIVE&isSearchRequest=true&ml=%3A240000&ms=25200%3B25%3B%3B&p=%3A12000&s=Car&sb=doc&sd=down&vc=Car&ms=25200%3B62%3B%3B&ms=25200%3B63%3B%3B"
         },
         {
           "source": "kleinanzeigen",
