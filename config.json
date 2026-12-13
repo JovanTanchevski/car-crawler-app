@@ -354,6 +354,292 @@
           "url": "https://www.kleinanzeigen.de/s-autos/volkswagen/preis::12000/c216+autos.ez_i:2015%2C+autos.km_i:%2C240000+autos.marke_s:volkswagen+autos.model_s:passat"
         }
       ]
+    },
+    {
+      "id": "volvo_v90",
+      "name": "Volvo V90",
+      "max_price": {
+        "EUR": 12000
+      },
+      "max_mileage_km": 250000,
+      "min_year": 2016,
+      "rules": [
+        {
+          "name": "model",
+          "keywords": [
+            "v90"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        },
+        {
+          "name": "digital_cluster",
+          "keywords": [
+            "digital cockpit",
+            "virtual cockpit",
+            "digitales kombiinstrument",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho"
+          ],
+          "required": false
+        }
+      ],
+      "scoring": [
+        {
+          "name": "drivetrain",
+          "label": "AWD",
+          "points": 20,
+          "mode": "once",
+          "keywords": [
+            "awd",
+            "allrad",
+            "4wd",
+            "all wheel drive"
+          ]
+        },
+        {
+          "name": "digital_cluster",
+          "label": "Digital cockpit",
+          "points": 30,
+          "mode": "once",
+          "keywords": [
+            "digital cockpit",
+            "virtual cockpit",
+            "digitales kombiinstrument",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho"
+          ]
+        },
+        {
+          "name": "extras",
+          "label": "Extras",
+          "points": 10,
+          "mode": "each",
+          "max_points": 30,
+          "keywords": [
+            "pilot assist",
+            "acc",
+            "matrix",
+            "led-scheinwerfer",
+            "head-up",
+            "bowers & wilkins",
+            "harman kardon",
+            "panoramadach",
+            "standheizung",
+            "rückfahrkamera"
+          ]
+        },
+        {
+          "name": "red_flags",
+          "label": "Red flag",
+          "points": -50,
+          "mode": "once",
+          "keywords": [
+            "motorschaden",
+            "getriebeschaden",
+            "nur für export",
+            "bastlerfahrzeug"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ]
+        },
+        {
+          "name": "accident",
+          "label": "Accident disclosed",
+          "points": -15,
+          "mode": "once",
+          "keywords": [
+            "unfall",
+            "unfallwagen",
+            "beschädigt"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ],
+          "warning": "Unfall / Damage noted"
+        }
+      ],
+      "searches": [
+        {
+          "source": "autoscout24_ch",
+          "url": "https://www.autoscout24.ch/de/s/mo-v90/mk-volvo?firstRegistrationYearFrom=2016&priceTo=11200&mileageTo=250000"
+        },
+        {
+          "source": "mobile_de",
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2016&isSearchRequest=true&ml=%3A250000&ms=25100%3B35&p=%3A12000&ref=quickSearch&s=Car&vc=Car"
+        },
+        {
+          "source": "kleinanzeigen",
+          "url": "https://www.kleinanzeigen.de/s-autos/volvo/preis::12000/c216+autos.ez_i:2016%2C+autos.km_i:%2C250000+autos.marke_s:volvo+autos.model_s:v90"
+        }
+      ]
+    },
+    {
+      "id": "volvo_v60",
+      "name": "Volvo V60",
+      "max_price": {
+        "EUR": 12000
+      },
+      "max_mileage_km": 250000,
+      "min_year": 2019,
+      "rules": [
+        {
+          "name": "model",
+          "keywords": [
+            "v60"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        },
+        {
+          "name": "digital_cluster",
+          "keywords": [
+            "digital cockpit",
+            "virtual cockpit",
+            "digitales kombiinstrument",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho"
+          ],
+          "required": false
+        }
+      ],
+      "scoring": [
+        {
+          "name": "drivetrain",
+          "label": "AWD",
+          "points": 20,
+          "mode": "once",
+          "keywords": [
+            "awd",
+            "allrad",
+            "4wd",
+            "all wheel drive"
+          ]
+        },
+        {
+          "name": "digital_cluster",
+          "label": "Digital cockpit",
+          "points": 30,
+          "mode": "once",
+          "keywords": [
+            "digital cockpit",
+            "virtual cockpit",
+            "digitales kombiinstrument",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho"
+          ]
+        },
+        {
+          "name": "extras",
+          "label": "Extras",
+          "points": 10,
+          "mode": "each",
+          "max_points": 30,
+          "keywords": [
+            "pilot assist",
+            "acc",
+            "matrix",
+            "led-scheinwerfer",
+            "head-up",
+            "bowers & wilkins",
+            "harman kardon",
+            "panoramadach",
+            "standheizung",
+            "rückfahrkamera"
+          ]
+        },
+        {
+          "name": "red_flags",
+          "label": "Red flag",
+          "points": -50,
+          "mode": "once",
+          "keywords": [
+            "motorschaden",
+            "getriebeschaden",
+            "nur für export",
+            "bastlerfahrzeug"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ]
+        },
+        {
+          "name": "accident",
+          "label": "Accident disclosed",
+          "points": -15,
+          "mode": "once",
+          "keywords": [
+            "unfall",
+            "unfallwagen",
+            "beschädigt"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ],
+          "warning": "Unfall / Damage noted"
+        }
+      ],
+      "searches": [
+        {
+          "source": "autoscout24_ch",
+          "url": "https://www.autoscout24.ch/de/s/mo-v60/mk-volvo?firstRegistrationYearFrom=2019&priceTo=11200&mileageTo=250000"
+        },
+        {
+          "source": "mobile_de",
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?isSearchRequest=true&ref=srp&s=Car&vc=Car&refId=c726a3e2-281f-ca3b-9739-541f8f8f6222&dam=false&fr=2019&ml=%3A250000&ms=25100%3B16&p=%3A12000"
+        },
+        {
+          "source": "kleinanzeigen",
+          "url": "https://www.kleinanzeigen.de/s-autos/volvo/preis::12000/c216+autos.ez_i:2019%2C+autos.km_i:%2C250000+autos.marke_s:volvo+autos.model_s:v60"
+        }
+      ]
     }
   ]
 }
