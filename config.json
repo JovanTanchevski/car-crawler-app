@@ -1,0 +1,270 @@
+{
+  "chf_to_eur": 1.07,
+  "min_score": 55,
+  "database_path": "seen_listings.db",
+  "browser": {
+    "channel": "chrome",
+    "headless": false,
+    "user_data_dir": "browser-profile",
+    "user_agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/148.0.0.0 Safari/537.36",
+    "viewport": {
+      "width": 1440,
+      "height": 900
+    },
+    "locale": "de-DE",
+    "timezone_id": "Europe/Berlin",
+    "min_delay_seconds": 4,
+    "max_delay_seconds": 8,
+    "navigation_timeout_seconds": 45,
+    "challenge_wait_seconds": 25,
+    "max_detail_fetches_per_run": 60
+  },
+  "notifications": {
+    "telegram": {
+      "enabled": true
+    },
+    "email": {
+      "enabled": true
+    }
+  },
+  "warmup_urls": [
+    "https://suchen.mobile.de/fahrzeuge/search.html?isSearchRequest=true&s=Car&vc=Car",
+    "https://www.autoscout24.ch/de",
+    "https://www.kleinanzeigen.de/s-autos/c216"
+  ],
+  "profiles": [
+    {
+      "id": "audi_a4_avant",
+      "name": "Audi A4 Avant",
+      "max_price": {
+        "EUR": 12000
+      },
+      "max_mileage_km": 250000,
+      "min_year": null,
+      "rules": [],
+      "scoring": [
+        {
+          "name": "digital_cluster",
+          "label": "Digital cockpit",
+          "points": 30,
+          "mode": "once",
+          "keywords": [
+            "virtual cockpit",
+            "digital cockpit",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho",
+            "cockpit numérique",
+            "cruscotto digitale"
+          ]
+        },
+        {
+          "name": "sport",
+          "label": "S line / sport",
+          "points": 25,
+          "mode": "once",
+          "keywords": [
+            "s-line",
+            "s line",
+            "sline",
+            "3x s-line",
+            "3xsline",
+            "sportpaket",
+            "sportsitze",
+            "abgeflachtes lenkrad"
+          ]
+        },
+        {
+          "name": "extras",
+          "label": "Extras",
+          "points": 10,
+          "mode": "each",
+          "max_points": 45,
+          "keywords": [
+            "avant",
+            "kombi",
+            "matrix",
+            "led-scheinwerfer",
+            "mmi navigation plus",
+            "bang & olufsen",
+            "b&o",
+            "head-up",
+            "quattro",
+            "190 ps",
+            "140 kw",
+            "rückfahrkamera",
+            "acc",
+            "distanzregler",
+            "panoramadach",
+            "standheizung"
+          ]
+        },
+        {
+          "name": "red_flags",
+          "label": "Red flag",
+          "points": -50,
+          "mode": "once",
+          "keywords": [
+            "unfall",
+            "unfallwagen",
+            "motorschaden",
+            "getriebeschaden",
+            "nur für export",
+            "bastlerfahrzeug"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ]
+        }
+      ],
+      "searches": [
+        {
+          "source": "kleinanzeigen",
+          "url": "https://www.kleinanzeigen.de/s-autos/audi/preis::12500/c216+autos.ez_i:2016%2C+autos.fuel_s:diesel+autos.km_i:%2C250000+autos.marke_s:audi+autos.model_s:(a4%2Ca4_allroad)+autos.power_i:145%2C+autos.schaden_s:nein+autos.typ_s:kombi"
+        },
+        {
+          "source": "mobile_de",
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2016&isSearchRequest=true&ml=%3A250000&ms=1900%3B9&od=down&p=%3A12000&s=Car&sb=p&vc=Car"
+        },
+        {
+          "source": "autoscout24_ch",
+          "url": "https://www.autoscout24.ch/de/s/mo-a4/mk-audi?firstRegistrationYearFrom=2016&priceTo=11000&sort%5B0%5D%5Btype%5D=PRICE&sort%5B0%5D%5Border%5D=ASC"
+        }
+      ]
+    },
+    {
+      "id": "vw_passat_b8",
+      "name": "VW Passat B8 Alltrack/4Motion",
+      "max_price": {
+        "CHF": 10500,
+        "EUR": 11500
+      },
+      "max_mileage_km": 230000,
+      "min_year": 2015,
+      "rules": [
+        {
+          "name": "drivetrain",
+          "keywords": [
+            "alltrack",
+            "4motion",
+            "4-motion",
+            "4 motion",
+            "allrad"
+          ],
+          "required": true
+        },
+        {
+          "name": "digital_cluster",
+          "keywords": [
+            "active info-display",
+            "active info display",
+            "active-info-display",
+            "virtual cockpit",
+            "digital cockpit",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho"
+          ],
+          "required": true
+        }
+      ],
+      "scoring": [
+        {
+          "name": "drivetrain",
+          "label": "AWD / Alltrack",
+          "points": 35,
+          "mode": "once",
+          "keywords": [
+            "alltrack",
+            "4motion",
+            "4-motion",
+            "allrad"
+          ]
+        },
+        {
+          "name": "digital_cluster",
+          "label": "Digital cockpit",
+          "points": 35,
+          "mode": "once",
+          "keywords": [
+            "active info-display",
+            "active info display",
+            "virtual cockpit",
+            "digital cockpit",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho"
+          ]
+        },
+        {
+          "name": "extras",
+          "label": "Extras",
+          "points": 10,
+          "mode": "each",
+          "max_points": 30,
+          "keywords": [
+            "dsg",
+            "matrix",
+            "led-scheinwerfer",
+            "discover pro",
+            "dynaudio",
+            "head-up",
+            "rückfahrkamera",
+            "acc",
+            "panoramadach",
+            "standheizung"
+          ]
+        },
+        {
+          "name": "red_flags",
+          "label": "Red flag",
+          "points": -50,
+          "mode": "once",
+          "keywords": [
+            "unfall",
+            "unfallwagen",
+            "motorschaden",
+            "getriebeschaden",
+            "nur für export",
+            "bastlerfahrzeug"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ]
+        }
+      ],
+      "searches": [
+        {
+          "source": "autoscout24_ch",
+          "url": "https://www.autoscout24.ch/de/s/mo-passat/mk-vw?firstRegistrationYearFrom=2015&priceTo=10500&mileageTo=230000"
+        },
+        {
+          "source": "mobile_de",
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?dam=false&fr=2015&isSearchRequest=true&ml=%3A230000&ms=25200%3B31&od=up&p=%3A11500&s=Car&sb=p&vc=Car"
+        },
+        {
+          "source": "kleinanzeigen",
+          "url": "https://www.kleinanzeigen.de/s-autos/volkswagen/preis::11500/c216+autos.ez_i:2015%2C+autos.km_i:%2C230000+autos.marke_s:volkswagen+autos.model_s:passat"
+        }
+      ]
+    }
+  ]
+}

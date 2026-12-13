@@ -1,0 +1,8 @@
+.venv/
+.env
+seen_listings.db
+__pycache__/
+debug/
+browser-profile/
+*.log
+.DS_Store
