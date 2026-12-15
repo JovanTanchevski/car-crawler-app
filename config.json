@@ -720,14 +720,10 @@
         {
           "name": "amg_line",
           "keywords": [
-            "amg line",
-            "amg-line",
+            "amg",
             "amgline",
-            "amg paket",
-            "amg-paket",
-            "amg sportpaket",
-            "amg exterieur",
-            "amg styling"
+            "amg_line",
+            "amg line"
           ],
           "required": true
         }
