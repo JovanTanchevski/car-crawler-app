@@ -640,6 +640,378 @@
           "url": "https://www.kleinanzeigen.de/s-autos/volvo/preis::12000/c216+autos.ez_i:2019%2C+autos.km_i:%2C250000+autos.marke_s:volvo+autos.model_s:v60"
         }
       ]
+    },
+    {
+      "id": "mercedes_c_estate",
+      "name": "Mercedes C-Class Estate AMG Line (automatic)",
+      "max_price": {
+        "EUR": 11000
+      },
+      "max_mileage_km": 230000,
+      "min_year": 2014,
+      "min_score": 0,
+      "rules": [
+        {
+          "name": "model",
+          "keywords": [
+            "c klasse",
+            "c-klasse",
+            "c 180",
+            "c180",
+            "c 180d",
+            "c180d",
+            "c 200",
+            "c200",
+            "c 200d",
+            "c200d",
+            "c 220",
+            "c220",
+            "c 220d",
+            "c220d",
+            "c 250",
+            "c250",
+            "c 250d",
+            "c250d",
+            "c 300",
+            "c300",
+            "c 300d",
+            "c300d",
+            "c 350",
+            "c350",
+            "c 350d",
+            "c350d",
+            "c 400",
+            "c400",
+            "c 400d",
+            "c400d"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        },
+        {
+          "name": "estate",
+          "keywords": [
+            "t-modell",
+            "t modell",
+            "kombi",
+            "estate"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        },
+        {
+          "name": "automatic",
+          "keywords": [
+            "automatik",
+            "automatic",
+            "9g-tronic",
+            "9g tronic",
+            "7g-tronic",
+            "7g tronic"
+          ],
+          "required": true
+        },
+        {
+          "name": "amg_line",
+          "keywords": [
+            "amg line",
+            "amg-line",
+            "amgline",
+            "amg paket",
+            "amg-paket",
+            "amg sportpaket",
+            "amg exterieur",
+            "amg styling"
+          ],
+          "required": true
+        }
+      ],
+      "scoring": [
+        {
+          "name": "digital_cluster",
+          "label": "Digital cockpit",
+          "points": 20,
+          "mode": "once",
+          "keywords": [
+            "digital cockpit",
+            "widescreen",
+            "widescreen-cockpit",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho",
+            "virtual cockpit"
+          ]
+        },
+        {
+          "name": "extras",
+          "label": "Extras",
+          "points": 10,
+          "mode": "each",
+          "max_points": 30,
+          "keywords": [
+            "distronic",
+            "multibeam",
+            "led high performance",
+            "head-up",
+            "burmester",
+            "panoramadach",
+            "standheizung",
+            "rückfahrkamera",
+            "360° kamera",
+            "comand",
+            "airmatic",
+            "ambientebeleuchtung"
+          ]
+        },
+        {
+          "name": "red_flags",
+          "label": "Red flag",
+          "points": -50,
+          "mode": "once",
+          "keywords": [
+            "motorschaden",
+            "getriebeschaden",
+            "nur für export",
+            "bastlerfahrzeug"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ]
+        },
+        {
+          "name": "accident",
+          "label": "Accident disclosed",
+          "points": -15,
+          "mode": "once",
+          "keywords": [
+            "unfall",
+            "unfallwagen",
+            "beschädigt"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ],
+          "warning": "Unfall / Damage noted"
+        }
+      ],
+      "searches": [
+        {
+          "source": "kleinanzeigen",
+          "url": "https://www.kleinanzeigen.de/s-autos/mercedes-benz/preis::11000/c216+autos.ez_i:2014%2C+autos.getriebe_s:automatik+autos.km_i:%2C230000+autos.marke_s:mercedes_benz+autos.model_s:c_klasse+autos.schaden_s:nein+autos.typ_s:kombi"
+        },
+        {
+          "source": "autoscout24_ch",
+          "url": "https://www.autoscout24.ch/de/s/mo-c-klasse/mk-mercedes-benz?firstRegistrationYearFrom=2014&priceTo=10280&mileageTo=230000"
+        },
+        {
+          "source": "mobile_de",
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?isSearchRequest=true&s=Car&vc=Car&dam=false&ml=%3A230000&ms=17200%3B%3B6&p=%3A11000&fr=2014&c=EstateCar"
+        }
+      ]
+    },
+    {
+      "id": "mercedes_e_estate",
+      "name": "Mercedes E-Class Estate",
+      "max_price": {
+        "EUR": 13000
+      },
+      "max_mileage_km": 250000,
+      "min_year": 2016,
+      "min_score": 0,
+      "rules": [
+        {
+          "name": "model",
+          "keywords": [
+            "e klasse",
+            "e-klasse",
+            "e 180",
+            "e180",
+            "e 180d",
+            "e180d",
+            "e 200",
+            "e200",
+            "e 200d",
+            "e200d",
+            "e 220",
+            "e220",
+            "e 220d",
+            "e220d",
+            "e 250",
+            "e250",
+            "e 250d",
+            "e250d",
+            "e 300",
+            "e300",
+            "e 300d",
+            "e300d",
+            "e 350",
+            "e350",
+            "e 350d",
+            "e350d",
+            "e 400",
+            "e400",
+            "e 400d",
+            "e400d"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        },
+        {
+          "name": "estate",
+          "keywords": [
+            "t-modell",
+            "t modell",
+            "kombi",
+            "estate"
+          ],
+          "fields": [
+            "title",
+            "specs"
+          ],
+          "required": true
+        }
+      ],
+      "scoring": [
+        {
+          "name": "amg_line",
+          "label": "AMG Line",
+          "points": 20,
+          "mode": "once",
+          "keywords": [
+            "amg line",
+            "amg-line",
+            "amgline",
+            "amg paket",
+            "amg-paket",
+            "amg sportpaket"
+          ]
+        },
+        {
+          "name": "digital_cluster",
+          "label": "Digital cockpit",
+          "points": 30,
+          "mode": "once",
+          "keywords": [
+            "digital cockpit",
+            "widescreen",
+            "widescreen-cockpit",
+            "volldigitales kombiinstrument",
+            "digitaltacho",
+            "digitaler tacho",
+            "virtual cockpit"
+          ]
+        },
+        {
+          "name": "extras",
+          "label": "Extras",
+          "points": 10,
+          "mode": "each",
+          "max_points": 30,
+          "keywords": [
+            "distronic",
+            "multibeam",
+            "led high performance",
+            "head-up",
+            "burmester",
+            "panoramadach",
+            "standheizung",
+            "rückfahrkamera",
+            "360° kamera",
+            "comand",
+            "airmatic",
+            "ambientebeleuchtung"
+          ]
+        },
+        {
+          "name": "red_flags",
+          "label": "Red flag",
+          "points": -50,
+          "mode": "once",
+          "keywords": [
+            "motorschaden",
+            "getriebeschaden",
+            "nur für export",
+            "bastlerfahrzeug"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ]
+        },
+        {
+          "name": "accident",
+          "label": "Accident disclosed",
+          "points": -15,
+          "mode": "once",
+          "keywords": [
+            "unfall",
+            "unfallwagen",
+            "beschädigt"
+          ],
+          "negations": [
+            "kein",
+            "keine",
+            "keinen",
+            "keinem",
+            "ohne",
+            "nicht",
+            "nie",
+            "no",
+            "nein",
+            "frei"
+          ],
+          "warning": "Unfall / Damage noted"
+        }
+      ],
+      "searches": [
+        {
+          "source": "kleinanzeigen",
+          "url": "https://www.kleinanzeigen.de/s-autos/mercedes-benz/preis::13000/c216+autos.ez_i:2016%2C+autos.km_i:%2C250000+autos.marke_s:mercedes_benz+autos.model_s:e_klasse+autos.schaden_s:nein+autos.typ_s:kombi"
+        },
+        {
+          "source": "autoscout24_ch",
+          "url": "https://www.autoscout24.ch/de/s/mo-e-klasse/mk-mercedes-benz?firstRegistrationYearFrom=2016&priceTo=12150&mileageTo=250000"
+        },
+        {
+          "source": "mobile_de",
+          "url": "https://suchen.mobile.de/fahrzeuge/search.html?isSearchRequest=true&s=Car&vc=Car&dam=false&ml=%3A250000&ms=17200%3B%3B11&p=%3A13000&fr=2016&c=EstateCar"
+        }
+      ]
     }
   ]
 }
