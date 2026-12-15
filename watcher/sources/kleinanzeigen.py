@@ -97,15 +97,34 @@ class KleinanzeigenSource(Source):
         sibling = title.find_next("p") if title else None
         return clean(sibling.get_text(" ")) if sibling else ""
 
-    def parse_detail(self, html: str, listing: Listing) -> DetailData:
-        soup = BeautifulSoup(html, "lxml")
-        description = soup.select_one("#viewad-description-text")
-        equipment = [clean(t.get_text(" ")) for t in soup.select("#viewad-configuration .checktag, .checktaglist .checktag")]
-        specs = []
+    @staticmethod
+    def _detail_specs(soup: BeautifulSoup) -> List[str]:
+        specs: List[str] = []
+        # Current layout: <div id="viewad-details"><ul><li><span>Label</span><span>Value</span></li>...
+        for row in soup.select("#viewad-details li"):
+            cells = [clean(c.get_text(" ")) for c in row.find_all("span", recursive=False)]
+            cells = [c for c in cells if c]
+            if len(cells) >= 2:
+                specs.append(f"{cells[0]}: {cells[1]}")
+            elif cells:
+                specs.append(cells[0])
+        if specs:
+            return specs
+        # Legacy layout.
         for row in soup.select(".addetailslist--detail"):
             value = row.select_one(".addetailslist--detail--value")
             label = clean(row.get_text(" ") if value is None else row.get_text(" ").replace(value.get_text(" "), ""))
             specs.append(f"{label}: {clean(value.get_text(' '))}" if value else clean(row.get_text(" ")))
+        return specs
+
+    def parse_detail(self, html: str, listing: Listing) -> DetailData:
+        soup = BeautifulSoup(html, "lxml")
+        description = soup.select_one("#viewad-description-text")
+        equipment = [clean(t.get_text(" ")) for t in soup.select("#viewad-configuration .checktag, .checktaglist .checktag")]
+        specs = self._detail_specs(soup)
+        # Titles like "2.0Tdi" have no word boundary before "tdi"; infer the fuel from the title.
+        if "tdi" in listing.title.lower() and not any("diesel" in s.lower() for s in specs):
+            specs.append("Kraftstoffart: Diesel (aus Titel: TDI)")
         locality = soup.select_one("#viewad-locality")
         return DetailData(
             description=clean(description.get_text(" ")) if description else "",
